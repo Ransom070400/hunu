@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
+    "@mediapipe/tasks-vision": "1.2.3",
     "@pollen-robotics/reachy-mini-sdk": "1.15.1"
   },
   "devDependencies": {
