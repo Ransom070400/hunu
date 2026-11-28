@@ -1,0 +1,20 @@
+{
+  "name": "hunu",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Hụnụ: see the signs, hear the words. A two-way sign interpreter app for Reachy Mini.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pollen-robotics/reachy-mini-sdk": "1.15.1"
+  },
+  "devDependencies": {
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
+  }
+}
