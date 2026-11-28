@@ -124,7 +124,12 @@ export function createTurnTaking({ reachy, doa, onMode, onWarn }) {
   let targetYaw = 0;
   let smoothYaw = 0;
   let sentYaw = null;
-  let antennas = [...ANTENNA_POSES.idle];
+  // Start from where the antennas really are (rest after wake-up), so the
+  // first eased step is small instead of a jump.
+  const reported = reachy?.robotState?.antennas;
+  let antennas = Array.isArray(reported) && reported.length === 2
+    ? reported.map((rad) => (rad * 180) / Math.PI)
+    : [...ANTENNA_POSES.listening];
   let wiggle = [];
   const failures = { head: 0, antennas: 0 };
   const gate = new Gate(TURN.speechGateMs);

@@ -93,6 +93,20 @@ describe("turn-taking controller", () => {
     turn.stop();
   });
 
+  it("starts from the reported antenna position and never jumps more than the step", async () => {
+    const reachy = fakeReachy();
+    reachy.robotState = { antennas: [-0.1745, 0.1745] }; // rest, about -10 / +10 deg
+    const turn = createTurnTaking({ reachy, doa: () => null, onMode: () => {}, onWarn: () => {} });
+    await turn.start();
+    vi.advanceTimersByTime(3000); // idle: ease down
+    const seq = [[-10, 10], ...reachy.log.antennas];
+    for (let i = 1; i < seq.length; i++) {
+      expect(Math.abs(seq[i][0] - seq[i - 1][0])).toBeLessThanOrEqual(TURN.antennaMaxStepDeg + 0.01);
+    }
+    expect(reachy.log.antennas.at(-1)).toEqual(ANTENNA_POSES.idle);
+    turn.stop();
+  });
+
   it("warns once when the robot rejects commands", async () => {
     const reachy = fakeReachy();
     reachy.setHeadRpyDeg = () => { throw new Error("channel closed"); };
