@@ -16,6 +16,9 @@ export default defineConfig({
   build: {
     target: "es2022",
     sourcemap: true,
+    // The host shell chunk (React + MUI, ~850 kB) only loads on the standalone
+    // sign-in page, never inside the app iframe. See guide §12 FAQ.
+    chunkSizeWarningLimit: 1000,
   },
   test: {
     include: ["tests/**/*.test.js"],
