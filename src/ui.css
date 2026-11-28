@@ -184,3 +184,40 @@ button { font: inherit; }
 .pill-btn[aria-pressed="true"] { border-color: var(--accent); }
 .pill-btn[hidden] { display: none; }
 .privacy { color: var(--muted); font-size: 14px; margin: 0; text-align: center; }
+
+/* Sign badge on the video */
+.sign-badge {
+  position: absolute; top: 8px; left: 8px;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--bad); color: #fff; font-weight: 700; font-size: 15px;
+}
+.sign-badge[hidden] { display: none; }
+.recognized strong { color: var(--accent); }
+
+/* Teach view */
+.teach { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; min-height: 0; }
+.teach[hidden], #recognize-view[hidden] { display: none; }
+.teach-form { display: flex; gap: 8px; }
+.teach-form input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 12px;
+  border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 20px; font-weight: 600;
+}
+.teach button, .phrase-list button {
+  min-height: 44px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  font-weight: 700; cursor: pointer;
+}
+#record-btn { border-color: var(--bad); color: var(--bad); min-width: 120px; }
+#record-btn[data-recording="true"] { background: var(--bad); color: #fff; }
+.teach-status { font-size: 20px; font-weight: 600; min-height: 1.4em; }
+.phrase-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 30vh; }
+.phrase-list li {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 6px 0; border-bottom: 1px solid var(--border);
+}
+.phrase-list .label { font-weight: 800; font-size: 18px; margin-right: auto; }
+.phrase-list .count { color: var(--muted); font-size: 15px; }
+.phrase-list .weak { color: var(--bad); font-size: 14px; font-weight: 600; }
+.teach-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.selfcheck { color: var(--muted); font-size: 15px; }

@@ -35,18 +35,42 @@ export function renderShell(root) {
         </article>
 
         <article class="panel" aria-labelledby="signed-h">
-          <h2 id="signed-h">You signed</h2>
+          <div class="panel-head">
+            <h2 id="signed-h">You signed</h2>
+            <span class="engine" id="sign-engine" aria-live="polite"></span>
+            <button class="pill pill-btn" id="teach-toggle" aria-pressed="false">Teach</button>
+          </div>
           <div class="video-wrap" id="video-wrap">
             <video id="video" autoplay playsinline muted></video>
             <canvas id="overlay"></canvas>
             <div class="video-note" id="video-note">Waiting for video...</div>
+            <div class="sign-badge" id="sign-badge" hidden>Signing...</div>
           </div>
-          <div class="recognized" id="recognized" aria-live="assertive">
-            <span class="muted">Sign a phrase you taught.</span>
+
+          <div id="recognize-view">
+            <div class="recognized" id="recognized" aria-live="assertive">
+              <span class="muted">Sign a phrase you taught.</span>
+            </div>
+            <div class="confirm">
+              <button class="yes" id="yes" disabled aria-label="Correct, speak it" title="Correct (Y or Enter)">✓</button>
+              <button class="no" id="no" disabled aria-label="Wrong, discard" title="Wrong (N or Esc)">✗</button>
+            </div>
           </div>
-          <div class="confirm">
-            <button class="yes" id="yes" disabled aria-label="Correct, speak it">✓</button>
-            <button class="no" id="no" disabled aria-label="Wrong, discard">✗</button>
+
+          <div id="teach-view" class="teach" hidden>
+            <form id="teach-form" class="teach-form">
+              <label for="phrase-input" class="sr-only">Phrase to teach</label>
+              <input id="phrase-input" placeholder="Phrase, e.g. TOILET" maxlength="40" autocomplete="off" enterkeyhint="go" />
+              <button type="submit" id="record-btn">Record 5</button>
+            </form>
+            <div id="teach-status" class="teach-status" aria-live="polite">Type a phrase, press Record, then sign it 5 times.</div>
+            <ul id="phrase-list" class="phrase-list" aria-label="Taught phrases"></ul>
+            <div class="teach-tools">
+              <button type="button" id="export-btn">Export</button>
+              <button type="button" id="import-btn">Import</button>
+              <input id="import-file" type="file" accept="application/json,.json" hidden />
+              <span id="selfcheck" class="selfcheck" aria-live="polite"></span>
+            </div>
           </div>
         </article>
       </section>
@@ -65,6 +89,11 @@ export function renderShell(root) {
     captions: $("captions"), engine: $("engine"), engineSelect: $("engine-select"), privacy: $("privacy"),
     videoWrap: $("video-wrap"), video: $("video"), overlay: $("overlay"), videoNote: $("video-note"),
     recognized: $("recognized"), yes: $("yes"), no: $("no"),
+    signEngine: $("sign-engine"), signBadge: $("sign-badge"), teachToggle: $("teach-toggle"),
+    recognizeView: $("recognize-view"), teachView: $("teach-view"), teachForm: $("teach-form"),
+    phraseInput: $("phrase-input"), recordBtn: $("record-btn"), teachStatus: $("teach-status"),
+    phraseList: $("phrase-list"), exportBtn: $("export-btn"), importBtn: $("import-btn"),
+    importFile: $("import-file"), selfcheck: $("selfcheck"),
     message: $("message"), messageText: $("message-text"), messageAction: $("message-action"),
   };
 }
