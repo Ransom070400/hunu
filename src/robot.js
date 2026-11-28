@@ -55,7 +55,9 @@ export async function connectRobot({ video, onStatus }) {
   on("sessionReconnected", () => onStatus("ok", "Connected"));
   on("sessionStopped", () => onStatus("error", "Session ended", "The robot session ended. Use the top bar to reconnect."));
   on("disconnected", () => onStatus("error", "Disconnected", "Lost the connection to Reachy. Check its Wi-Fi, then reconnect from the top bar."));
-  on("error", (e) => onStatus("warn", "Connected", "Reachy reported a problem: " + errText(e.detail)));
+  on("error", (e) =>
+    onStatus("warn", "Connected", `Reachy reported a ${e.detail?.source ?? ""} problem: ${errText(e.detail?.error)}`),
+  );
 
   const stopWatch = watchVideo(video, () =>
     onStatus("warn", "Connected", "No video from Reachy yet. Check that its camera is not used by another app."),
