@@ -16,6 +16,9 @@
  *   - wrist position relative to the body reference
  *     (shoulder midpoint / shoulder width, else frame
  *     centre / FRAME_SCALE), times LOC_WEIGHT              2 numbers
+ *     The reference is ONE per sample (median over its frames): the body
+ *     barely moves during a sign, and per-frame pose jitter was found to
+ *     wash out the hand's own movement.
  *   - presence flag, times PRESENCE_WEIGHT                 1 number
  */
 
@@ -41,7 +44,7 @@ export function bodyReference(shoulders, aspect) {
 }
 
 /** Feature vector for one hand slot (flat [x,y]*21 or null). */
-export function handFeatures(hand, aspect, ref) {
+export function handFeatures(hand, aspect, ref, { locWeight = LOC_WEIGHT, presenceWeight = PRESENCE_WEIGHT } = {}) {
   const out = new Array(HAND_DIM).fill(0);
   if (!hand) return out;
   const wx = hand[WRIST * 2] * aspect;
@@ -51,16 +54,28 @@ export function handFeatures(hand, aspect, ref) {
     out[i * 2] = (hand[i * 2] * aspect - wx) / palm;
     out[i * 2 + 1] = (hand[i * 2 + 1] - wy) / palm;
   }
-  out[HAND_POINTS * 2] = ((wx - ref.ox) / ref.scale) * LOC_WEIGHT;
-  out[HAND_POINTS * 2 + 1] = ((wy - ref.oy) / ref.scale) * LOC_WEIGHT;
-  out[HAND_POINTS * 2 + 2] = PRESENCE_WEIGHT;
+  out[HAND_POINTS * 2] = ((wx - ref.ox) / ref.scale) * locWeight;
+  out[HAND_POINTS * 2 + 1] = ((wy - ref.oy) / ref.scale) * locWeight;
+  out[HAND_POINTS * 2 + 2] = presenceWeight;
   return out;
 }
 
-/** Feature vector for one raw frame. */
-export function frameFeatures(frame, aspect = 1) {
-  const ref = bodyReference(frame.s, aspect);
-  return [...handFeatures(frame.h[0], aspect, ref), ...handFeatures(frame.h[1], aspect, ref)];
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/** One body reference for a whole sample: median of the frames that have shoulders. */
+export function sampleReference(frames, aspect = 1) {
+  const refs = frames.filter((f) => f.s).map((f) => bodyReference(f.s, aspect)).filter((r) => r.scale !== FRAME_SCALE * aspect);
+  if (!refs.length) return bodyReference(null, aspect);
+  return { ox: median(refs.map((r) => r.ox)), oy: median(refs.map((r) => r.oy)), scale: median(refs.map((r) => r.scale)) };
+}
+
+/** Feature vector for one raw frame (ref defaults to this frame's own shoulders). */
+export function frameFeatures(frame, aspect = 1, weights, ref = bodyReference(frame.s, aspect)) {
+  return [...handFeatures(frame.h[0], aspect, ref, weights), ...handFeatures(frame.h[1], aspect, ref, weights)];
 }
 
 /** Linearly resample a sequence of equal-length vectors to n frames. */
@@ -80,8 +95,10 @@ export function resample(seq, n = RESAMPLE_FRAMES) {
 }
 
 /** Full pipeline: raw sample -> RESAMPLE_FRAMES x FEATURE_DIM. */
-export function sampleFeatures(sample) {
-  return resample(sample.frames.map((f) => frameFeatures(f, sample.aspect ?? 1)));
+export function sampleFeatures(sample, weights) {
+  const aspect = sample.aspect ?? 1;
+  const ref = sampleReference(sample.frames, aspect);
+  return resample(sample.frames.map((f) => frameFeatures(f, aspect, weights, ref)));
 }
 
 /** Pick at most `max` frames evenly (for compact storage), keeping first and last. */
