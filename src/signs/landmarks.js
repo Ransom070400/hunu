@@ -16,6 +16,8 @@ const HAND_MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmar
 const POSE_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const LEFT_SHOULDER = 11;
 const RIGHT_SHOULDER = 12;
+// Pose can "invent" shoulders from a lone forearm; only trust confident ones.
+const MIN_SHOULDER_VISIBILITY = 0.5;
 
 async function create(Task, fileset, options) {
   try {
@@ -106,7 +108,8 @@ export function toFrame(handResult, poseResult) {
     for (const f of found) slots[f.label === "Left" ? 1 : 0] = f.pts;
   }
   const p = poseResult?.landmarks?.[0];
-  const s = p && p[LEFT_SHOULDER] && p[RIGHT_SHOULDER]
+  const ok = (lm) => lm && (lm.visibility === undefined || lm.visibility >= MIN_SHOULDER_VISIBILITY);
+  const s = p && ok(p[LEFT_SHOULDER]) && ok(p[RIGHT_SHOULDER])
     ? [p[LEFT_SHOULDER].x, p[LEFT_SHOULDER].y, p[RIGHT_SHOULDER].x, p[RIGHT_SHOULDER].y]
     : null;
   return { h: slots, s };
