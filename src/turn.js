@@ -126,7 +126,7 @@ export function createTurnTaking({ reachy, doa, onMode, onWarn }) {
   let sentYaw = null;
   let antennas = [...ANTENNA_POSES.idle];
   let wiggle = [];
-  let failures = 0;
+  const failures = { head: 0, antennas: 0 };
   const gate = new Gate(TURN.speechGateMs);
 
   const setMode = (m) => {
@@ -135,14 +135,14 @@ export function createTurnTaking({ reachy, doa, onMode, onWarn }) {
     onMode(m);
   };
 
-  const send = (fn) => {
+  const send = (channel, fn) => {
     if (!reachy) return;
     try {
       fn();
-      failures = 0;
+      failures[channel] = 0;
     } catch (err) {
-      // One message, not one per tick.
-      if (++failures === 3) onWarn("Reachy is not accepting head or antenna moves: " + (err?.message ?? err));
+      // One message per failure streak, not one per tick.
+      if (++failures[channel] === 3) onWarn(`Reachy is not accepting ${channel} moves: ${err?.message ?? err}`);
     }
   };
 
@@ -168,7 +168,7 @@ export function createTurnTaking({ reachy, doa, onMode, onWarn }) {
       smoothYaw = ema(smoothYaw, targetYaw, TURN.emaAlpha);
       if (sentYaw === null || Math.abs(smoothYaw - sentYaw) >= TURN.minYawStepDeg) {
         sentYaw = smoothYaw;
-        send(() => reachy.setHeadRpyDeg(0, 0, sentYaw));
+        send("head", () => reachy.setHeadRpyDeg(0, 0, sentYaw));
       }
     }
 
@@ -181,7 +181,7 @@ export function createTurnTaking({ reachy, doa, onMode, onWarn }) {
       antennas = stepToward(antennas, ANTENNA_POSES[mode], TURN.antennaMaxStepDeg);
     }
     if (antennas[0] !== before[0] || antennas[1] !== before[1]) {
-      send(() => reachy.setAntennasDeg(antennas[0], antennas[1]));
+      send("antennas", () => reachy.setAntennasDeg(antennas[0], antennas[1]));
     }
   };
 
