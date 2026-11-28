@@ -3,6 +3,7 @@ import {
   frameFeatures, handFeatures, bodyReference, resample, sampleFeatures, thinFrames,
   FEATURE_DIM, HAND_DIM, RESAMPLE_FRAMES, LOC_WEIGHT, PRESENCE_WEIGHT,
 } from "../src/signs/features.js";
+import { toFrame } from "../src/signs/landmarks.js";
 
 /** A fake open hand: wrist at (cx, cy), points fanned upward, palm size `size`. */
 function hand(cx, cy, size = 0.1) {
@@ -79,5 +80,26 @@ describe("frameFeatures / resample", () => {
     expect(t).toHaveLength(4);
     expect(t[0]).toBe(1);
     expect(t[3]).toBe(10);
+  });
+});
+
+describe("toFrame (MediaPipe -> raw frame)", () => {
+  const lms = (x) => Array.from({ length: 21 }, () => ({ x, y: 0.5, z: 0 }));
+  it("slots hands by handedness", () => {
+    const f = toFrame({ landmarks: [lms(0.2), lms(0.8)], handedness: [[{ categoryName: "Left" }], [{ categoryName: "Right" }]] }, null);
+    expect(f.h[0][0]).toBe(0.8);
+    expect(f.h[1][0]).toBe(0.2);
+    expect(f.s).toBeNull();
+  });
+  it("splits two same-label hands by position", () => {
+    const f = toFrame({ landmarks: [lms(0.8), lms(0.2)], handedness: [[{ categoryName: "Right" }], [{ categoryName: "Right" }]] }, null);
+    expect(f.h[0][0]).toBe(0.2);
+    expect(f.h[1][0]).toBe(0.8);
+  });
+  it("reads shoulders from pose landmarks 11 and 12", () => {
+    const pose = Array.from({ length: 33 }, (_, i) => ({ x: i / 100, y: 0.7 }));
+    const f = toFrame({ landmarks: [], handedness: [] }, { landmarks: [pose] });
+    expect(f.h).toEqual([null, null]);
+    expect(f.s).toEqual([0.11, 0.7, 0.12, 0.7]);
   });
 });
