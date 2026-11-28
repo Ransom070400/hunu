@@ -36,7 +36,8 @@ button { font: inherit; }
   display: grid;
   grid-template-rows: auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
-  height: 100dvh;
+  /* Small or short screens scroll as a page; big landscape screens fit exactly (below). */
+  min-height: 100dvh;
   padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
   gap: 12px;
 }
@@ -69,7 +70,12 @@ button { font: inherit; }
   min-height: 0;
 }
 @media (orientation: portrait), (max-width: 760px) {
-  .panels { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .panels { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  .captions { min-height: 35vh; max-height: 55vh; }
+}
+/* Tablet / laptop landscape with enough height: fixed one-screen layout, captions scroll inside. */
+@media (orientation: landscape) and (min-width: 761px) and (min-height: 560px) {
+  .app { height: 100dvh; }
 }
 .panel {
   display: flex;
@@ -105,6 +111,8 @@ button { font: inherit; }
   background: #000;
   aspect-ratio: 4 / 3;
   max-height: 40vh;
+  min-height: 160px;
+  flex-shrink: 0;
 }
 .video-wrap video, .video-wrap canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
