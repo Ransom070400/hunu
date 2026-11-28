@@ -109,6 +109,16 @@ button { font: inherit; }
 .video-wrap video, .video-wrap canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
 }
+/* Webcam self-view reads like a mirror; robot view does not. */
+.video-wrap.mirror video, .video-wrap.mirror canvas { transform: scaleX(-1); }
+.video-note {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; text-align: center;
+  color: #fff; background: rgba(0, 0, 0, 0.55);
+  font-size: 20px; font-weight: 600;
+}
+.video-note[hidden] { display: none; }
 .recognized { font-size: clamp(32px, 4vw, 52px); font-weight: 800; margin: 12px 0; min-height: 1.3em; }
 .recognized .muted { color: var(--muted); font-weight: 500; font-size: 24px; }
 .confirm { display: flex; gap: 12px; }
@@ -135,5 +145,13 @@ button { font: inherit; }
   color: var(--bad);
   font-weight: 600;
 }
+.message { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .message[hidden] { display: none; }
+.message button {
+  min-height: 44px; padding: 0 16px;
+  border-radius: 10px; border: 2px solid currentColor;
+  background: transparent; color: inherit; font-weight: 700; cursor: pointer;
+}
+.message button[hidden] { display: none; }
+.pill[data-state="busy"] { border-color: var(--accent); }
 .privacy { color: var(--muted); font-size: 14px; margin: 0; text-align: center; }
