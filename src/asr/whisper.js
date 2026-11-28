@@ -4,6 +4,9 @@
  */
 import { downsample, cleanTranscript } from "./audio-utils.js";
 import { Segmenter, EnergyVad } from "./segmenter.js";
+import { rms } from "./audio-utils.js";
+
+const DEBUG = new URLSearchParams(location.search).get("debug") === "1";
 
 export const WHISPER_MODEL = "onnx-community/whisper-tiny.en";
 
@@ -122,6 +125,7 @@ export async function startWhisper({ track, speechHint, onInterim, onFinal, onSt
     const job = inflight.get(data.id);
     inflight.delete(data.id);
     busy = false;
+    if (DEBUG) console.info("[hunu] whisper", job?.type, job?.segment, `${data.ms}ms`, JSON.stringify(data.text));
     if (job && data.type === "result") {
       const text = cleanTranscript(data.text);
       if (job.type === "final") {
@@ -137,10 +141,15 @@ export async function startWhisper({ track, speechHint, onInterim, onFinal, onSt
     pump();
   });
 
+  let dbgAt = 0;
   tap.port.onmessage = ({ data }) => {
     const block = downsample(data, ctx.sampleRate, 16000);
     const hint = speechHint();
     const speech = hint ?? vad.isSpeech(block);
+    if (DEBUG && performance.now() - dbgAt > 1000) {
+      dbgAt = performance.now();
+      console.info("[hunu] audio " + JSON.stringify({ rate: ctx.sampleRate, state: ctx.state, rms: +rms(block).toFixed(4), speech, hint, floor: +vad.floor.toFixed(4) }));
+    }
     for (const a of seg.push(block, speech, performance.now())) {
       if (a.type === "final") {
         pendingInterim = null;
