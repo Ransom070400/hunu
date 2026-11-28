@@ -7,6 +7,7 @@
  *     reachy,            // ReachyMini SDK instance, or null for webcam
  *     audioTrack(),      // current mic MediaStreamTrack, or null
  *     doa(),             // { angle, speech_detected } from the mic array, or null
+ *     addCleanup(fn),    // run fn on leave, BEFORE the robot returns to rest
  *     dispose(),
  *   }
  * and report progress / problems through `onStatus(state, label, detail?)`
@@ -81,7 +82,13 @@ export async function connectRobot({ video, onStatus }) {
     detachVideo();
   };
 
+  // App loops (head turning...) must stop before the return-to-rest move,
+  // or their next command would fight it.
+  const cleanups = [];
   handle.onLeave(() => {
+    for (const fn of cleanups.splice(0)) {
+      try { fn(); } catch (err) { console.warn("[hunu] cleanup failed", err); }
+    }
     safelyReturnToPose(reachy);
     dispose();
   });
@@ -93,6 +100,7 @@ export async function connectRobot({ video, onStatus }) {
     handle,
     audioTrack: () => reachy.robotAudioTrack ?? media.robotStream?.getAudioTracks()[0] ?? null,
     doa: () => reachy.robotState?.doa ?? null,
+    addCleanup: (fn) => cleanups.push(fn),
     dispose,
   };
 }
@@ -146,6 +154,7 @@ export async function connectWebcam({ video, onStatus }) {
     reachy: null,
     audioTrack: () => stream.getAudioTracks()[0] ?? null,
     doa: () => null,
+    addCleanup: (fn) => window.addEventListener("pagehide", fn, { once: true }),
     dispose,
   };
 }
