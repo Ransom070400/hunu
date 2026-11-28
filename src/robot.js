@@ -6,6 +6,7 @@
  *     kind: "robot" | "webcam",
  *     reachy,            // ReachyMini SDK instance, or null for webcam
  *     audioTrack(),      // current mic MediaStreamTrack, or null
+ *     doa(),             // { angle, speech_detected } from the mic array, or null
  *     dispose(),
  *   }
  * and report progress / problems through `onStatus(state, label, detail?)`
@@ -59,6 +60,14 @@ export async function connectRobot({ video, onStatus }) {
     onStatus("warn", "Connected", `Reachy reported a ${e.detail?.source ?? ""} problem: ${errText(e.detail?.error)}`),
   );
 
+  // Fast state push (~30 Hz) so direction of arrival is fresh for captions and turning.
+  let poseSubscribed = false;
+  try {
+    poseSubscribed = reachy.subscribePose();
+  } catch (err) {
+    console.warn("[hunu] subscribePose failed", err);
+  }
+
   const stopWatch = watchVideo(video, () =>
     onStatus("warn", "Connected", "No video from Reachy yet. Check that its camera is not used by another app."),
   );
@@ -66,6 +75,9 @@ export async function connectRobot({ video, onStatus }) {
   const dispose = () => {
     stopWatch();
     listeners.forEach((off) => off());
+    if (poseSubscribed) {
+      try { reachy.unsubscribePose(); } catch { /* channel may be closed */ }
+    }
     detachVideo();
   };
 
@@ -80,6 +92,7 @@ export async function connectRobot({ video, onStatus }) {
     reachy,
     handle,
     audioTrack: () => reachy.robotAudioTrack ?? media.robotStream?.getAudioTracks()[0] ?? null,
+    doa: () => reachy.robotState?.doa ?? null,
     dispose,
   };
 }
@@ -132,6 +145,7 @@ export async function connectWebcam({ video, onStatus }) {
     kind: "webcam",
     reachy: null,
     audioTrack: () => stream.getAudioTracks()[0] ?? null,
+    doa: () => null,
     dispose,
   };
 }
