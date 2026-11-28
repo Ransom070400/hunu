@@ -178,4 +178,9 @@ button { font: inherit; }
 }
 .message button[hidden] { display: none; }
 .pill[data-state="busy"] { border-color: var(--accent); }
+.pill[data-mode="listening"] { border-color: var(--ok); }
+.pill[data-mode="watching"] { border-color: var(--accent); }
+.pill-btn { color: var(--text); cursor: pointer; min-height: 36px; }
+.pill-btn[aria-pressed="true"] { border-color: var(--accent); }
+.pill-btn[hidden] { display: none; }
 .privacy { color: var(--muted); font-size: 14px; margin: 0; text-align: center; }

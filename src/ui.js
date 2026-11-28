@@ -9,7 +9,8 @@ export function renderShell(root) {
       <header class="status">
         <div class="brand">Hụnụ<small>See the signs, hear the words.</small></div>
         <span class="pill" id="conn" data-state="idle" role="status" aria-live="polite">Not connected</span>
-        <span class="pill" id="turn">Idle</span>
+        <span class="pill" id="turn" data-mode="idle">Idle</span>
+        <button class="pill pill-btn" id="flip" hidden title="Use if Reachy turns away from the speaker">Flip turning</button>
         <span class="pill" id="source"></span>
       </header>
 
@@ -60,7 +61,7 @@ export function renderShell(root) {
     </main>`;
   const $ = (id) => root.querySelector(`#${id}`);
   return {
-    conn: $("conn"), turn: $("turn"), source: $("source"),
+    conn: $("conn"), turn: $("turn"), flip: $("flip"), source: $("source"),
     captions: $("captions"), engine: $("engine"), engineSelect: $("engine-select"), privacy: $("privacy"),
     videoWrap: $("video-wrap"), video: $("video"), overlay: $("overlay"), videoNote: $("video-note"),
     recognized: $("recognized"), yes: $("yes"), no: $("no"),
@@ -90,6 +91,14 @@ export function showMessage(ui, text, action, tone = "error") {
     ui.messageAction.hidden = true;
     ui.messageAction.onclick = null;
   }
+}
+
+const MODE_TEXT = { idle: "Idle", listening: "Listening", watching: "Watching signs" };
+
+/** Turn-taking mode pill. */
+export function setMode(ui, mode) {
+  ui.turn.dataset.mode = mode;
+  ui.turn.textContent = MODE_TEXT[mode] ?? mode;
 }
 
 export function clearMessage(ui) {
