@@ -170,6 +170,7 @@ button { font: inherit; }
 }
 .message { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .message[hidden] { display: none; }
+.message[data-tone="info"] { border-color: var(--accent); color: var(--text); }
 .message button {
   min-height: 44px; padding: 0 16px;
   border-radius: 10px; border: 2px solid currentColor;

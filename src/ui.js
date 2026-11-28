@@ -75,11 +75,12 @@ export function setConnection(ui, state, label) {
 }
 
 /**
- * Show an error or warning in the footer banner.
- * `action` is optional: { label, run }.
+ * Show a message in the footer banner.
+ * `action` is optional: { label, run }. `tone` is "error" (default) or "info".
  */
-export function showMessage(ui, text, action) {
+export function showMessage(ui, text, action, tone = "error") {
   ui.messageText.textContent = text;
+  ui.message.dataset.tone = tone;
   ui.message.hidden = false;
   if (action) {
     ui.messageAction.textContent = action.label;

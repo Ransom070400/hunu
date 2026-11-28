@@ -80,7 +80,7 @@ function savePref(v) {
  * @param {object} p
  * @param {object} p.ui        handles from renderShell
  * @param {object} p.device    from robot.js
- * @param {(text, action?) => void} p.showMessage
+ * @param {(text, action?, tone?) => void} p.showMessage
  */
 export function createCaptions({ ui, device, showMessage }) {
   const view = new CaptionView(ui.captions);
@@ -129,7 +129,7 @@ export function createCaptions({ ui, device, showMessage }) {
           showMessage("Tap to start captions (the browser needs a tap before it can listen).", {
             label: "Start captions",
             run: () => e?.resume(),
-          });
+          }, "info");
         } else {
           setEngineLabel(detail ?? "");
         }
@@ -220,7 +220,7 @@ export function createCaptions({ ui, device, showMessage }) {
               if (ok) start("auto");
               else showMessage("The download did not finish. Whisper captions stay on.");
             },
-          });
+          }, "info");
         }
       }
       await runWhisper(gen, track);
