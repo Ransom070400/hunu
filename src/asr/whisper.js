@@ -50,7 +50,7 @@ function loadWorker(want, onState) {
         files.set(data.file, { loaded: data.loaded, total: data.total });
         let loaded = 0, total = 0;
         for (const f of files.values()) { loaded += f.loaded; total += f.total; }
-        onState("loading", `Loading Whisper ${Math.round((loaded / total) * 100)}% (${Math.round(total / 1e6)} MB, once)`);
+        onState("loading", `Loading Whisper ${Math.round((loaded / total) * 100)}% (first time only)`);
       }
       if (data.type === "ready") {
         worker.removeEventListener("message", onMsg);

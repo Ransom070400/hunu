@@ -81,8 +81,9 @@ function savePref(v) {
  * @param {object} p.ui        handles from renderShell
  * @param {object} p.device    from robot.js
  * @param {(text, action?, tone?) => void} p.showMessage
+ * @param {() => void} p.clearMessage
  */
-export function createCaptions({ ui, device, showMessage }) {
+export function createCaptions({ ui, device, showMessage, clearMessage }) {
   const view = new CaptionView(ui.captions);
   let engine = null;
   let generation = 0; // guards against races when switching engines
@@ -172,7 +173,7 @@ export function createCaptions({ ui, device, showMessage }) {
   async function start(choice) {
     stop();
     const gen = generation;
-    savePref(choice);
+    clearMessage();
     ui.engineSelect.value = choice;
     setPrivacy(choice === "cloud");
     setEngineLabel("Starting captions...");
@@ -201,6 +202,7 @@ export function createCaptions({ ui, device, showMessage }) {
           }
         }
         runWebSpeech(gen, track, choice === "local");
+        savePref(choice);
         return;
       }
 
@@ -209,6 +211,7 @@ export function createCaptions({ ui, device, showMessage }) {
         if (gen !== generation) return;
         if (st === "available") {
           runWebSpeech(gen, track, true);
+          savePref(choice);
           return;
         }
         if (st === "downloadable" || st === "downloading") {
@@ -224,6 +227,7 @@ export function createCaptions({ ui, device, showMessage }) {
         }
       }
       await runWhisper(gen, track);
+      if (gen === generation) savePref(choice);
     } catch (err) {
       fail(gen, err);
     }

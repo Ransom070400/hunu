@@ -40,7 +40,9 @@ export async function start({ mode }) {
 
   console.info("[hunu] ready", { mode, hasAudio: !!device.audioTrack() });
 
-  const captions = createCaptions({ ui, device, showMessage: (t, a, tone) => showMessage(ui, t, a, tone) });
+  const captions = createCaptions({ ui, device, showMessage: (t, a, tone) => showMessage(ui, t, a, tone),
+    clearMessage: () => clearMessage(ui),
+  });
   captions.start();
   device.handle?.onLeave(() => captions.stop());
   window.addEventListener("pagehide", () => captions.stop(), { once: true });
