@@ -25,6 +25,45 @@ class Tap extends AudioWorkletProcessor {
 registerProcessor("hunu-tap", Tap);`;
 
 /**
+ * Start a worker and load the model. Resolves { worker, device }.
+ * On failure the worker is terminated and the error carries `.device`.
+ */
+function loadWorker(want, onState) {
+  const worker = new Worker(new URL("./whisper.worker.js", import.meta.url), { type: "module" });
+  const files = new Map(); // file -> { loaded, total }
+  let device = want;
+  onState("loading", "Loading Whisper...");
+  return new Promise((resolve, reject) => {
+    const fail = (message) => {
+      worker.terminate();
+      const err = new Error("Whisper could not load: " + message);
+      err.device = device;
+      reject(err);
+    };
+    worker.onerror = (e) => fail(e.message || "worker crashed");
+    worker.addEventListener("message", function onMsg({ data }) {
+      if (data.type === "device") device = data.device;
+      if (data.type === "progress" && data.total) {
+        files.set(data.file, { loaded: data.loaded, total: data.total });
+        let loaded = 0, total = 0;
+        for (const f of files.values()) { loaded += f.loaded; total += f.total; }
+        onState("loading", `Loading Whisper ${Math.round((loaded / total) * 100)}% (${Math.round(total / 1e6)} MB, once)`);
+      }
+      if (data.type === "ready") {
+        worker.removeEventListener("message", onMsg);
+        worker.onerror = null;
+        resolve({ worker, device: data.device });
+      }
+      if (data.type === "error" && data.id === undefined) {
+        worker.removeEventListener("message", onMsg);
+        fail(data.message);
+      }
+    });
+    worker.postMessage({ type: "load", model: WHISPER_MODEL, device: want });
+  });
+}
+
+/**
  * @param {object} p
  * @param {MediaStreamTrack} p.track
  * @param {() => boolean | null} p.speechHint  robot DOA speech flag, or null if unknown
@@ -33,29 +72,13 @@ registerProcessor("hunu-tap", Tap);`;
  * @param {(state: string, detail?: string) => void} p.onState  "loading" | "ready" | "needs-gesture"
  */
 export async function startWhisper({ track, speechHint, onInterim, onFinal, onState }) {
-  const worker = new Worker(new URL("./whisper.worker.js", import.meta.url), { type: "module" });
-  const ready = new Promise((resolve, reject) => {
-    worker.addEventListener("message", function onMsg({ data }) {
-      if (data.type === "progress") onState("loading", `Loading Whisper ${Math.round(data.progress ?? 0)}%`);
-      if (data.type === "ready") {
-        worker.removeEventListener("message", onMsg);
-        resolve(data.device);
-      }
-      if (data.type === "error" && data.id === undefined) {
-        worker.removeEventListener("message", onMsg);
-        reject(new Error("Whisper could not load: " + data.message));
-      }
-    });
-  });
-  onState("loading", "Loading Whisper...");
-  worker.postMessage({ type: "load", model: WHISPER_MODEL });
-
-  let device;
+  let worker, device;
   try {
-    device = await ready;
+    ({ worker, device } = await loadWorker("auto", onState));
   } catch (err) {
-    worker.terminate();
-    throw err;
+    if (err.device !== "webgpu") throw err;
+    console.warn("[hunu] Whisper on WebGPU failed, retrying on CPU", err);
+    ({ worker, device } = await loadWorker("wasm", onState));
   }
 
   // Audio capture.
