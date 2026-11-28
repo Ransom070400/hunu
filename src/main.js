@@ -3,9 +3,10 @@
  * mode "robot" (inside the host iframe) or "webcam" (no robot).
  */
 import "./ui.css";
-import { renderShell, setConnection, showMessage, clearMessage, setVideoNote } from "./ui.js";
+import { renderShell, setConnection, showMessage, clearMessage, setVideoNote, setMode } from "./ui.js";
 import { connectRobot, connectWebcam } from "./robot.js";
 import { createCaptions } from "./captions.js";
+import { createTurnTaking } from "./turn.js";
 
 const MODE_LABEL = { robot: "Reachy Mini", webcam: "Webcam fallback" };
 
@@ -40,12 +41,39 @@ export async function start({ mode }) {
 
   console.info("[hunu] ready", { mode, hasAudio: !!device.audioTrack() });
 
-  const captions = createCaptions({ ui, device, showMessage: (t, a, tone) => showMessage(ui, t, a, tone),
+  const turn = createTurnTaking({
+    reachy: device.reachy,
+    doa: device.doa,
+    onMode: (m) => setMode(ui, m),
+    onWarn: (t) => showMessage(ui, t),
+  });
+  device.addCleanup(() => turn.stop());
+  turn.start();
+  setupFlipButton(ui, turn, device);
+
+  const captions = createCaptions({
+    ui,
+    device,
+    onSpeech: () => turn.noteSpeech(),
+    showMessage: (t, a, tone) => showMessage(ui, t, a, tone),
     clearMessage: () => clearMessage(ui),
   });
   captions.start();
   device.handle?.onLeave(() => captions.stop());
   window.addEventListener("pagehide", () => captions.stop(), { once: true });
 
-  return { ui, device, captions };
+  return { ui, device, captions, turn };
+}
+
+/** Robot only: lets the user fix the turn direction if the head turns away. */
+function setupFlipButton(ui, turn, device) {
+  if (!device.reachy) return;
+  const sync = () => ui.flip.setAttribute("aria-pressed", String(turn.flip));
+  ui.flip.hidden = false;
+  sync();
+  ui.flip.addEventListener("click", () => {
+    turn.setFlip(!turn.flip);
+    sync();
+    showMessage(ui, turn.flip ? "Turning direction flipped." : "Turning direction back to default.", null, "info");
+  });
 }
