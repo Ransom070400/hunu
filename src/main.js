@@ -5,6 +5,7 @@
 import "./ui.css";
 import { renderShell, setConnection, showMessage, clearMessage, setVideoNote } from "./ui.js";
 import { connectRobot, connectWebcam } from "./robot.js";
+import { createCaptions } from "./captions.js";
 
 const MODE_LABEL = { robot: "Reachy Mini", webcam: "Webcam fallback" };
 
@@ -38,5 +39,11 @@ export async function start({ mode }) {
   }
 
   console.info("[hunu] ready", { mode, hasAudio: !!device.audioTrack() });
-  return { ui, device };
+
+  const captions = createCaptions({ ui, device, showMessage: (t, a) => showMessage(ui, t, a) });
+  captions.start();
+  device.handle?.onLeave(() => captions.stop());
+  window.addEventListener("pagehide", () => captions.stop(), { once: true });
+
+  return { ui, device, captions };
 }
