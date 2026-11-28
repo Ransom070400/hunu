@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  frameFeatures, handFeatures, bodyReference, resample, sampleFeatures, thinFrames,
+  frameFeatures, handFeatures, bodyReference, sampleReference, resample, sampleFeatures, thinFrames,
   FEATURE_DIM, HAND_DIM, RESAMPLE_FRAMES, LOC_WEIGHT, PRESENCE_WEIGHT,
 } from "../src/signs/features.js";
 import { toFrame } from "../src/signs/landmarks.js";
@@ -55,6 +55,32 @@ describe("bodyReference", () => {
   });
 });
 
+describe("sampleReference", () => {
+  it("takes the median over frames, ignoring jitter and frames without shoulders", () => {
+    const frames = [
+      { h: [null, null], s: [0.6, 0.7, 0.4, 0.7] },
+      { h: [null, null], s: [0.62, 0.7, 0.42, 0.7] },
+      { h: [null, null], s: null },
+      { h: [null, null], s: [0.9, 0.2, 0.7, 0.2] }, // outlier
+    ];
+    const r = sampleReference(frames, 1);
+    expect(r.ox).toBeCloseTo(0.52);
+    expect(r.oy).toBeCloseTo(0.7);
+  });
+  it("falls back to the frame centre", () => {
+    expect(sampleReference([{ h: [null, null], s: null }], 1)).toEqual(bodyReference(null, 1));
+  });
+  it("keeps hand motion visible when the body reference jitters", () => {
+    // Shoulders that follow the hand would cancel motion with a per-frame reference.
+    const frames = Array.from({ length: 10 }, (_, i) => ({
+      h: [hand(0.3 + i * 0.04, 0.5), null],
+      s: [0.6 + i * 0.04, 0.7, 0.4 + i * 0.04, 0.7],
+    }));
+    const f = sampleFeatures({ aspect: 1, frames });
+    expect(Math.abs(f.at(-1)[42] - f[0][42])).toBeGreaterThan(1);
+  });
+});
+
 describe("frameFeatures / resample", () => {
   it("has the full dimension and zero-pads the missing hand", () => {
     const f = frameFeatures({ h: [hand(0.5, 0.5), null], s: null }, 1);
@@ -95,6 +121,10 @@ describe("toFrame (MediaPipe -> raw frame)", () => {
     const f = toFrame({ landmarks: [lms(0.8), lms(0.2)], handedness: [[{ categoryName: "Right" }], [{ categoryName: "Right" }]] }, null);
     expect(f.h[0][0]).toBe(0.2);
     expect(f.h[1][0]).toBe(0.8);
+  });
+  it("ignores low-visibility shoulders", () => {
+    const pose = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.7, visibility: 0.2 }));
+    expect(toFrame({ landmarks: [], handedness: [] }, { landmarks: [pose] }).s).toBeNull();
   });
   it("reads shoulders from pose landmarks 11 and 12", () => {
     const pose = Array.from({ length: 33 }, (_, i) => ({ x: i / 100, y: 0.7 }));
