@@ -7,6 +7,10 @@ import { renderShell, setConnection, showMessage, clearMessage, setVideoNote, se
 import { connectRobot, connectWebcam } from "./robot.js";
 import { createCaptions } from "./captions.js";
 import { createTurnTaking } from "./turn.js";
+import { PhraseStore } from "./signs/teach.js";
+import { createSigner } from "./signer.js";
+import { createRecognizeView } from "./recognize-ui.js";
+import { createTeachView } from "./teach-ui.js";
 
 const MODE_LABEL = { robot: "Reachy Mini", webcam: "Webcam fallback" };
 
@@ -62,7 +66,53 @@ export async function start({ mode }) {
   device.handle?.onLeave(() => captions.stop());
   window.addEventListener("pagehide", () => captions.stop(), { once: true });
 
-  return { ui, device, captions, turn };
+  const signs = await startSigns({ ui, device, turn });
+
+  return { ui, device, captions, turn, signs };
+}
+
+/** Teach + recognize: phrase store, views and the live sign loop. */
+async function startSigns({ ui, device, turn }) {
+  const store = new PhraseStore();
+  const loadErr = store.load();
+  if (loadErr) showMessage(ui, loadErr);
+
+  const recognize = createRecognizeView({
+    ui,
+    store,
+    // M5 will speak the phrase here.
+    onConfirm: () => turn.wiggle(),
+  });
+
+  let signer = null;
+  const teach = createTeachView({
+    ui,
+    store,
+    showMessage: (t, a, tone) => showMessage(ui, t, a, tone),
+    onToggle: (open) => {
+      signer?.reset();
+      if (!open) recognize.clear(store.totalSamples ? undefined : "Teach some phrases first: press Teach.");
+    },
+  });
+  if (!store.totalSamples) recognize.clear("Teach some phrases first: press Teach.");
+
+  try {
+    signer = await createSigner({
+      ui,
+      video: ui.video,
+      turn,
+      onSample: (s) => teach.handleSample(s) || recognize.handleSample(s),
+      onStart: () => teach.handleStart(),
+      onDiscard: () => teach.handleDiscard(),
+      onWarn: (t) => showMessage(ui, t),
+    });
+    device.addCleanup(() => signer.stop());
+  } catch (err) {
+    console.error("[hunu] sign tracking failed", err);
+    ui.signEngine.textContent = "Hand tracking off";
+    showMessage(ui, err.message, { label: "Reload", run: () => location.reload() });
+  }
+  return { store, teach, recognize, signer };
 }
 
 /** Robot only: lets the user fix the turn direction if the head turns away. */
