@@ -26,8 +26,11 @@ It recognizes taught phrases only. Full sign language translation is future work
 - SDK pinned to `@pollen-robotics/reachy-mini-sdk@1.15.1`, the latest stable
   release and the one the `emotions` and `telepresence` reference apps pin.
 - Hands: MediaPipe Tasks Vision `HandLandmarker` (optional `PoseLandmarker`).
-- Speech to text: `SpeechRecognition.start(track)` on the robot mic, fallback
-  Transformers.js Whisper.
+- Speech to text (M2 decision): Chrome's default SpeechRecognition sends audio
+  to Google, which would break the privacy promise. So "Auto" uses Chrome
+  on-device recognition (`processLocally`, Chrome 139+) on the mic track, else
+  Whisper tiny.en in a Web Worker (WebGPU fp32, or WASM q8). Google cloud
+  recognition is an explicit opt-in and the page says audio goes to Google.
 - Text to speech: `speechSynthesis` (stretch: kokoro-js through the robot speaker).
 - Signs: features, resampling, DTW, k-NN (k=3) with rejection, as pure
   functions in `src/signs/`, unit tested with vitest.
