@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@pollen-robotics/reachy-mini-sdk": "1.15.1"
   },
   "devDependencies": {
