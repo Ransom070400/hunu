@@ -82,9 +82,18 @@ function savePref(v) {
  * @param {object} p.device    from robot.js
  * @param {(text, action?, tone?) => void} p.showMessage
  * @param {() => void} p.clearMessage
+ * @param {() => void} [p.onSpeech]  called whenever speech text arrives
  */
-export function createCaptions({ ui, device, showMessage, clearMessage }) {
+export function createCaptions({ ui, device, showMessage, clearMessage, onSpeech = () => {} }) {
   const view = new CaptionView(ui.captions);
+  const onInterim = (t) => {
+    if (t) onSpeech();
+    view.interim(t);
+  };
+  const onFinal = (t) => {
+    onSpeech();
+    view.final(t);
+  };
   let engine = null;
   let generation = 0; // guards against races when switching engines
 
@@ -121,8 +130,8 @@ export function createCaptions({ ui, device, showMessage, clearMessage }) {
     const e = await startWhisper({
       track,
       speechHint,
-      onInterim: (t) => view.interim(t),
-      onFinal: (t) => view.final(t),
+      onInterim,
+      onFinal,
       onState: (state, detail) => {
         if (gen !== generation) return;
         if (state === "needs-gesture") {
@@ -145,8 +154,8 @@ export function createCaptions({ ui, device, showMessage, clearMessage }) {
       track,
       lang: LANG,
       local,
-      onInterim: (t) => view.interim(t),
-      onFinal: (t) => view.final(t),
+      onInterim,
+      onFinal,
       onError: (msg, fatal) => {
         if (gen !== generation) return;
         if (fatal && local) {
