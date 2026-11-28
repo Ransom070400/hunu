@@ -35,6 +35,7 @@ button { font: inherit; }
 .app {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
   padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
   gap: 12px;
@@ -63,12 +64,12 @@ button { font: inherit; }
 /* Two panels: side by side in landscape, stacked in portrait */
 .panels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   min-height: 0;
 }
 @media (orientation: portrait), (max-width: 760px) {
-  .panels { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .panels { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
 }
 .panel {
   display: flex;
