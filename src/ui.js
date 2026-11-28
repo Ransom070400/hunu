@@ -15,7 +15,19 @@ export function renderShell(root) {
 
       <section class="panels">
         <article class="panel" aria-labelledby="said-h">
-          <h2 id="said-h">They said</h2>
+          <div class="panel-head">
+            <h2 id="said-h">They said</h2>
+            <span class="engine" id="engine" aria-live="polite"></span>
+            <label class="engine-pick">
+              <span class="sr-only">Caption engine</span>
+              <select id="engine-select">
+                <option value="auto">Captions: Auto (private)</option>
+                <option value="local">On-device (Chrome)</option>
+                <option value="whisper">Whisper (in browser)</option>
+                <option value="cloud">Google cloud (sends audio to Google)</option>
+              </select>
+            </label>
+          </div>
           <div class="captions" id="captions" aria-live="polite">
             <p class="empty">Captions will appear here.</p>
           </div>
@@ -43,13 +55,13 @@ export function renderShell(root) {
           <span id="message-text"></span>
           <button id="message-action" hidden></button>
         </div>
-        <p class="privacy">Private by design: video and audio never leave this browser. Only the sign samples you record are stored, on this device.</p>
+        <p class="privacy" id="privacy">Private by design: video and audio never leave this browser. Only the sign samples you record are stored, on this device.</p>
       </footer>
     </main>`;
   const $ = (id) => root.querySelector(`#${id}`);
   return {
     conn: $("conn"), turn: $("turn"), source: $("source"),
-    captions: $("captions"),
+    captions: $("captions"), engine: $("engine"), engineSelect: $("engine-select"), privacy: $("privacy"),
     videoWrap: $("video-wrap"), video: $("video"), overlay: $("overlay"), videoNote: $("video-note"),
     recognized: $("recognized"), yes: $("yes"), no: $("no"),
     message: $("message"), messageText: $("message-text"), messageAction: $("message-action"),

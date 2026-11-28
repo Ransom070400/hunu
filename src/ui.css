@@ -88,6 +88,21 @@ button { font: inherit; }
 }
 .panel h2 { margin: 0 0 8px; font-size: 18px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 
+.panel-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.panel-head h2 { margin: 0; }
+.engine { color: var(--muted); font-size: 15px; margin-right: auto; }
+.engine-pick select {
+  min-height: 44px; max-width: 100%;
+  padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  font-size: 15px;
+}
+.privacy.warn { color: var(--bad); font-weight: 600; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
 /* Captions */
 .captions {
   flex: 1;
